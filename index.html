@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="googlebot" content="noindex, nofollow">
+    <title>Deep Web Presentation - Hidden Version</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #050505;
+            color: #e0e0e0;
+            overflow: hidden;
+            direction: rtl;
+        }
+
+        .container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .slide-image {
+            display: none;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .slide-image.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 50;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid #333;
+            background: #1a1a1a;
+            color: #00ff41;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.1);
+        }
+
+        .control-btn:hover {
+            background: #2a2a2a;
+            box-shadow: 0 0 25px rgba(0, 255, 65, 0.3);
+            transform: scale(1.1);
+        }
+
+        .control-btn.next {
+            background: #00ff41;
+            color: #000;
+            border-color: #00ff41;
+        }
+
+        .control-btn.next:hover {
+            background: #00cc33;
+            box-shadow: 0 0 25px rgba(0, 255, 65, 0.5);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .progress-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(to right, #00ff41, #00cc33);
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        .slide-counter {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 1px solid #333;
+            font-size: 14px;
+            color: #00ff41;
+            font-weight: bold;
+            z-index: 50;
+        }
+
+        .warning-banner {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            padding: 10px 15px;
+            border-radius: 8px;
+            color: #ff4444;
+            font-size: 12px;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Matrix background effect */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.05;
+            background-image: linear-gradient(0deg, transparent 24%, rgba(0, 255, 65, .3) 25%, rgba(0, 255, 65, .3) 26%, transparent 27%, transparent 74%, rgba(0, 255, 65, .3) 75%, rgba(0, 255, 65, .3) 76%, transparent 77%, transparent),
+                              linear-gradient(90deg, transparent 24%, rgba(0, 255, 65, .3) 25%, rgba(0, 255, 65, .3) 26%, transparent 27%, transparent 74%, rgba(0, 255, 65, .3) 75%, rgba(0, 255, 65, .3) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+        }
+
+        /* Preloader */
+        .preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #050505;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .preloader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #333;
+            border-top-color: #00ff41;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Preloader -->
+    <div class="preloader" id="preloader">
+        <div class="loader"></div>
+    </div>
+
+    <!-- Matrix Background -->
+    <div class="matrix-bg"></div>
+
+    <!-- Warning Banner -->
+    <div class="warning-banner">
+        <i data-lucide="shield-alert" style="width: 16px; height: 16px;"></i>
+        <span>DEEP WEB MODE: Content Hidden from Search Engines</span>
+    </div>
+
+    <!-- Slide Counter -->
+    <div class="slide-counter">
+        <span id="currentSlideNum">1</span> / <span id="totalSlides">10</span>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <img src="page1.png" alt="Slide 1" class="slide-image active" id="slide-1">
+        <img src="page2.png" alt="Slide 2" class="slide-image" id="slide-2">
+        <img src="page3.png" alt="Slide 3" class="slide-image" id="slide-3">
+        <img src="page4.png" alt="Slide 4" class="slide-image" id="slide-4">
+        <img src="page5.png" alt="Slide 5" class="slide-image" id="slide-5">
+        <img src="page6.png" alt="Slide 6" class="slide-image" id="slide-6">
+        <img src="page7.png" alt="Slide 7" class="slide-image" id="slide-7">
+        <img src="page8.png" alt="Slide 8" class="slide-image" id="slide-8">
+        <img src="page9.png" alt="Slide 9" class="slide-image" id="slide-9">
+        <img src="page10.png" alt="Slide 10" class="slide-image" id="slide-10">
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button onclick="prevSlide()" class="control-btn prev" id="prevBtn">
+            <i data-lucide="chevron-right"></i>
+        </button>
+        <button onclick="nextSlide()" class="control-btn next" id="nextBtn">
+            <i data-lucide="chevron-left"></i>
+        </button>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 10;
+
+        // Preload all images
+        function preloadImages() {
+            let loadedImages = 0;
+            const images = document.querySelectorAll('.slide-image');
+
+            images.forEach((img) => {
+                if (img.complete) {
+                    loadedImages++;
+                } else {
+                    img.addEventListener('load', () => {
+                        loadedImages++;
+                        if (loadedImages === images.length) {
+                            hidePreloader();
+                        }
+                    });
+                    img.addEventListener('error', () => {
+                        loadedImages++;
+                        console.warn(`Failed to load: ${img.src}`);
+                        if (loadedImages === images.length) {
+                            hidePreloader();
+                        }
+                    });
+                }
+            });
+
+            if (loadedImages === images.length) {
+                hidePreloader();
+            }
+        }
+
+        function hidePreloader() {
+            const preloader = document.getElementById('preloader');
+            setTimeout(() => {
+                preloader.classList.add('hidden');
+            }, 500);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            updateSlide();
+            preloadImages();
+        });
+
+        function updateSlide() {
+            // Hide all slides
+            document.querySelectorAll('.slide-image').forEach(slide => {
+                slide.classList.remove('active');
+            });
+
+            // Show current slide
+            const activeSlide = document.getElementById(`slide-${currentSlide}`);
+            if (activeSlide) {
+                activeSlide.classList.add('active');
+            }
+
+            // Update counter
+            document.getElementById('currentSlideNum').textContent = currentSlide;
+
+            // Update buttons state
+            document.getElementById('prevBtn').disabled = currentSlide === 1;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+
+            // Update progress bar
+            const progress = ((currentSlide - 1) / (totalSlides - 1)) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ') {
+                e.preventDefault();
+            }
+
+            if (e.key === 'ArrowLeft' || e.key === ' ') {
+                nextSlide();
+            }
+            if (e.key === 'ArrowRight') {
+                prevSlide();
+            }
+        });
+
+        // Swipe support for mobile
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+
+        document.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            if (touchEndX < touchStartX - 50) {
+                nextSlide(); // Swipe left
+            }
+            if (touchEndX > touchStartX + 50) {
+                prevSlide(); // Swipe right
+            }
+        }
+    </script>
+</body>
+</html>
